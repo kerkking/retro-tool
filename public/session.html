@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retro Session</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <div id="joinModal" class="modal">
+        <div class="modal-content">
+            <h2>Join Retro Session</h2>
+            <form id="joinForm">
+                <div class="form-group">
+                    <label for="userName">Your Name</label>
+                    <input type="text" id="userName" name="userName" required placeholder="Enter your name">
+                </div>
+                <div id="passwordGroup" class="form-group" style="display: none;">
+                    <label for="sessionPassword">Session Password</label>
+                    <input type="password" id="sessionPassword" name="sessionPassword" placeholder="Enter session password">
+                </div>
+                <button type="submit" class="btn btn-primary">Join Session</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="noteModal" class="modal" style="display: none;">
+        <div class="modal-content note-modal-content">
+            <span class="close" onclick="closeNoteModal()">&times;</span>
+            <div id="noteDetails"></div>
+        </div>
+    </div>
+
+    <div id="sessionContainer" style="display: none;">
+        <header class="session-header">
+            <div class="session-info">
+                <h1>Retro Session</h1>
+                <div id="participantsList" class="participants"></div>
+            </div>
+            <div class="controls">
+                <div class="annotation-tools">
+                    <button id="noteBtn" class="btn btn-tool active" onclick="setTool('note')">
+                        <span>📝</span> Add Note
+                    </button>
+                    <button id="kudosBtn" class="btn btn-tool" onclick="setTool('kudos')">
+                        <span>🌟</span> Add Kudos
+                    </button>
+                    <button id="lessonBtn" class="btn btn-tool" onclick="setTool('lesson')">
+                        <span>💡</span> Lesson Learnt
+                    </button>
+                    <button id="emojiBtn" class="btn btn-tool" onclick="setTool('emoji')">
+                        <span>😊</span> Add Emoji
+                    </button>
+                    <button id="undoBtn" class="btn btn-tool btn-undo" onclick="undoLastAnnotation()" title="Undo last annotation (Ctrl+Z)">
+                        <span>↶</span> Undo
+                    </button>
+                    <button id="exportBtn" class="btn btn-tool btn-export" onclick="exportImage()" title="Export image with annotations">
+                        <span>💾</span> Export Image
+                    </button>
+                </div>
+                <div id="emojiPicker" class="emoji-picker" style="display: none;">
+                    <button onclick="selectEmoji('👍')">👍</button>
+                    <button onclick="selectEmoji('👎')">👎</button>
+                    <button onclick="selectEmoji('❤️')">❤️</button>
+                    <button onclick="selectEmoji('🎉')">🎉</button>
+                    <button onclick="selectEmoji('⭐')">⭐</button>
+                    <button onclick="selectEmoji('💡')">💡</button>
+                    <button onclick="selectEmoji('🔥')">🔥</button>
+                    <button onclick="selectEmoji('✅')">✅</button>
+                    <button onclick="selectEmoji('❌')">❌</button>
+                    <button onclick="selectEmoji('🤔')">🤔</button>
+                </div>
+            </div>
+        </header>
+
+        <main class="canvas-container">
+            <div id="imageContainer" class="image-container">
+                <img id="retroImage" src="" alt="Retro Image">
+                <div id="annotationsLayer" class="annotations-layer"></div>
+            </div>
+        </main>
+    </div>
+
+    <script src="/session.js"></script>
+</body>
+</html>
