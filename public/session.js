@@ -3,7 +3,7 @@ let sessionId = null;
 let currentUser = null;
 let sessionData = null;
 let eventSource = null;
-let currentTool = 'note';
+let currentTool = 'move';
 let selectedEmoji = null;
 let userAnnotations = []; // Track user's own annotations for undo
 
@@ -191,6 +191,11 @@ async function handleImageClick(e) {
     // Don't add annotation if we just finished dragging
     if (isDragging) {
         isDragging = false;
+        return;
+    }
+
+    // Don't add annotation if in move mode
+    if (currentTool === 'move') {
         return;
     }
 
@@ -429,12 +434,16 @@ function setTool(tool) {
     currentTool = tool;
 
     // Update button states
+    document.getElementById('moveBtn').classList.remove('active');
     document.getElementById('noteBtn').classList.remove('active');
     document.getElementById('kudosBtn').classList.remove('active');
     document.getElementById('lessonBtn').classList.remove('active');
     document.getElementById('emojiBtn').classList.remove('active');
 
-    if (tool === 'note') {
+    if (tool === 'move') {
+        document.getElementById('moveBtn').classList.add('active');
+        document.getElementById('emojiPicker').style.display = 'none';
+    } else if (tool === 'note') {
         document.getElementById('noteBtn').classList.add('active');
         document.getElementById('emojiPicker').style.display = 'none';
     } else if (tool === 'kudos') {
