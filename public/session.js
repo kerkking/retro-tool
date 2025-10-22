@@ -7,6 +7,11 @@ let currentTool = 'note';
 let selectedEmoji = null;
 let userAnnotations = []; // Track user's own annotations for undo
 
+// Drag state
+let draggedAnnotation = null;
+let dragOffset = { x: 0, y: 0 };
+let isDragging = false;
+
 // Initialize session on page load
 window.addEventListener('DOMContentLoaded', async function() {
     // Extract session ID from URL
@@ -167,6 +172,10 @@ function handleSSEMessage(data) {
             }
             break;
 
+        case 'annotation-moved':
+            moveAnnotation(data.annotationId, data.x, data.y);
+            break;
+
         case 'participant-joined':
             if (!sessionData.participants) {
                 sessionData.participants = [];
@@ -283,8 +292,34 @@ function renderAnnotation(annotation) {
         `;
     }
 
+    // Add drag handlers if user owns this annotation
+    if (currentUser && annotation.userId === currentUser.id) {
+        annotationEl.style.cursor = 'grab';
+
+        annotationEl.addEventListener('mousedown', function(e) {
+            if (e.button !== 0) return; // Only left click
+            e.stopPropagation();
+            e.preventDefault();
+
+            isDragging = false; // Reset at start
+            draggedAnnotation = {
+                id: annotation.id,
+                element: annotationEl,
+                startX: e.clientX,
+                startY: e.clientY
+            };
+
+            annotationEl.style.cursor = 'grabbing';
+        });
+    }
+
     // Add click handler to view details
     annotationEl.addEventListener('click', function(e) {
+        // Don't show details if we just finished dragging
+        if (isDragging) {
+            isDragging = false;
+            return;
+        }
         e.stopPropagation();
         showNoteDetails(annotation);
     });
@@ -584,6 +619,84 @@ async function exportImage() {
         URL.revokeObjectURL(url);
     }, 'image/png');
 }
+
+// Move annotation visually (called by SSE)
+function moveAnnotation(annotationId, x, y) {
+    const annotationEl = document.getElementById('annotation-' + annotationId);
+    if (annotationEl) {
+        annotationEl.style.left = x + '%';
+        annotationEl.style.top = y + '%';
+
+        // Update in session data
+        const annotation = sessionData.annotations.find(a => a.id === annotationId);
+        if (annotation) {
+            annotation.x = x;
+            annotation.y = y;
+        }
+    }
+}
+
+// Update annotation position on server
+async function updateAnnotationPosition(annotationId, x, y) {
+    try {
+        const response = await fetch(`/api/session/${sessionId}/annotation/${annotationId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ x, y })
+        });
+
+        const result = await response.json();
+        if (!result.success) {
+            console.error('Failed to update annotation position:', result.error);
+        }
+    } catch (error) {
+        console.error('Error updating annotation position:', error);
+    }
+}
+
+// Global mouse move handler for dragging
+document.addEventListener('mousemove', function(e) {
+    if (!draggedAnnotation) return;
+
+    const img = document.getElementById('retroImage');
+    const rect = img.getBoundingClientRect();
+
+    // If mouse moved more than 5px, consider it a drag
+    const dx = Math.abs(e.clientX - draggedAnnotation.startX);
+    const dy = Math.abs(e.clientY - draggedAnnotation.startY);
+    if (dx > 5 || dy > 5) {
+        isDragging = true;
+    }
+
+    // Calculate new position as percentage
+    const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+    const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+
+    // Update position visually
+    draggedAnnotation.element.style.left = x + '%';
+    draggedAnnotation.element.style.top = y + '%';
+});
+
+// Global mouse up handler for dragging
+document.addEventListener('mouseup', function(e) {
+    if (!draggedAnnotation) return;
+
+    const img = document.getElementById('retroImage');
+    const rect = img.getBoundingClientRect();
+
+    // Calculate final position
+    const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+    const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+
+    // Send update to server if it was actually dragged
+    if (isDragging) {
+        updateAnnotationPosition(draggedAnnotation.id, x, y);
+    }
+
+    // Reset cursor
+    draggedAnnotation.element.style.cursor = 'grab';
+    draggedAnnotation = null;
+});
 
 // Keyboard shortcuts
 document.addEventListener('keydown', function(e) {

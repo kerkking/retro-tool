@@ -184,6 +184,38 @@ app.post('/api/session/:sessionId/annotation', (req, res) => {
   res.json({ success: true, annotation });
 });
 
+// Update annotation position
+app.put('/api/session/:sessionId/annotation/:annotationId', (req, res) => {
+  const session = sessions.get(req.params.sessionId);
+  if (!session) {
+    return res.status(404).json({ success: false, error: 'Session not found' });
+  }
+
+  const annotation = session.annotations.find(a => a.id === req.params.annotationId);
+  if (!annotation) {
+    return res.status(404).json({ success: false, error: 'Annotation not found' });
+  }
+
+  const { x, y } = req.body;
+  if (x === undefined || y === undefined) {
+    return res.status(400).json({ success: false, error: 'Missing x or y coordinates' });
+  }
+
+  // Update position
+  annotation.x = parseFloat(x);
+  annotation.y = parseFloat(y);
+
+  // Broadcast annotation moved
+  broadcastToSession(req.params.sessionId, {
+    type: 'annotation-moved',
+    annotationId: req.params.annotationId,
+    x: annotation.x,
+    y: annotation.y
+  });
+
+  res.json({ success: true, annotation });
+});
+
 // Delete annotation
 app.delete('/api/session/:sessionId/annotation/:annotationId', (req, res) => {
   const session = sessions.get(req.params.sessionId);
