@@ -155,6 +155,8 @@ function handleSSEMessage(data) {
 
         case 'annotation-added':
             renderAnnotation(data.annotation);
+            // Add to sessionData for export
+            sessionData.annotations.push(data.annotation);
             // Track user's own annotations for undo
             if (currentUser && data.annotation.userId === currentUser.id) {
                 userAnnotations.push(data.annotation.id);
@@ -164,6 +166,11 @@ function handleSSEMessage(data) {
 
         case 'annotation-deleted':
             removeAnnotation(data.annotationId);
+            // Remove from sessionData
+            const delIndex = sessionData.annotations.findIndex(a => a.id === data.annotationId);
+            if (delIndex > -1) {
+                sessionData.annotations.splice(delIndex, 1);
+            }
             // Remove from user annotations if it was theirs
             const index = userAnnotations.indexOf(data.annotationId);
             if (index > -1) {
@@ -520,6 +527,7 @@ async function exportImage() {
 
     // Get all annotations from session data
     const annotations = sessionData.annotations || [];
+    console.log('Exporting with annotations:', annotations.length, annotations);
 
     // Draw each annotation
     for (const annotation of annotations) {
