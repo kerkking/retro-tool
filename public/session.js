@@ -188,6 +188,12 @@ function handleSSEMessage(data) {
 
 // Handle image click for adding annotations
 async function handleImageClick(e) {
+    // Don't add annotation if we just finished dragging
+    if (isDragging) {
+        isDragging = false;
+        return;
+    }
+
     // Don't add annotation if clicking on an existing annotation
     if (e.target.classList.contains('annotation')) {
         return;
